@@ -1,0 +1,8 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "packages": { "node": "22" },
+  "deploy": {
+    "startCommand": "python \"ROLAX HOSTING FINAL .py\"",
+    "aptPackages": ["...", "git"]
+  }
+}
