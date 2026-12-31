@@ -2103,6 +2103,8 @@ def get_start_text(user_first_name: str, user_bot_count: int, max_bots: int, is_
     # Keep the account section compact: only Account Credits and Total Bot
     # Host are shown there. Do not append the bot username to the welcome.
     credit_label = f"{plan_label} • Unlimited Credits" if unlimited_credits else f"{plan_label} • {round(credits, 2)} Credits"
+    # naam me _ * ` [ ho to Telegram Markdown toot jaata hai aur reply nahi jaata
+    user_first_name = re.sub(r"([_*`\[])", r"\\\1", str(user_first_name or ""))
     return (
         f"✨ **ROLAX HOSTING** ✨\n"
         f"╭━━━━━━━━━━━━━━━━━━━━╮\n"
@@ -5036,12 +5038,9 @@ def main() -> None:
         if binfo.get("status") == "RUNNING":
             start_bot_process(bid)
 
-    app = build_application(lifecycle=True)
-
-
-
-    logger.info("EXCLUSIVE ROLAX HOSTING V2 v%s online - polling started", VERSION)
     try:
+        app = build_application(lifecycle=True)
+        logger.info("EXCLUSIVE ROLAX HOSTING V2 v%s online - polling started", VERSION)
         app.run_polling(
             allowed_updates=Update.ALL_TYPES,
             drop_pending_updates=False,
@@ -5140,7 +5139,9 @@ def self_check() -> int:
     # 1) file truncation / copy-paste check
     try:
         own_src = open(os.path.abspath(__file__), encoding="utf-8", errors="ignore").read()
-        if not own_src.rstrip().endswith("main()"):
+        # trailing comment lines (jaise patcher ka marker) ko ignore karo
+        code_lines = [ln for ln in own_src.splitlines() if ln.strip() and not ln.lstrip().startswith("#")]
+        if not code_lines or not code_lines[-1].rstrip().endswith("main()"):
             problems.append("File adhoori lag rahi hai (last line main() nahi hai) - dobara download karo")
         _bytes = os.path.getsize(os.path.abspath(__file__))
         _lines = len(own_src.rstrip(chr(10)).split(chr(10)))
@@ -5157,7 +5158,8 @@ def self_check() -> int:
             problems.append("File UTF-16 me save hui hai - 'UTF-8' me save karo")
         if b"\x00" in raw:
             problems.append("File me NUL byte hai - dobara download karo")
-        print(f" Encoding        : {'OK (plain UTF-8)' if raw[:3] != b'\xef\xbb\xbf' else 'UTF-8 with BOM'}")
+        encoding_label = 'OK (plain UTF-8)' if raw[:3] != b'\xef\xbb\xbf' else 'UTF-8 with BOM'
+        print(f" Encoding        : {encoding_label}")
     except Exception as e:
         problems.append(f"Encoding check fail: {e}")
 
